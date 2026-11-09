@@ -1,5 +1,4 @@
 # PITFALLS — broll-compose
-
 Hard-won technical traps. Read before iterating, save time.
 
 ## HyperFrames
@@ -257,3 +256,16 @@ ffmpeg -i /tmp/out.mov -vf scale=1080:1920 -c:v prores_ks -profile:v 4 -pix_fmt 
 **Symptom**: `ffmpeg -filters | grep subtitles` 空；`-vf subtitles=...` / `drawtext=...` 报 No such filter。
 **Cause**: brew ffmpeg 8.x 这个 build 没编 libass/libfreetype。
 **Fix**: 走 `subtitle/` 子模块的 PNG overlay 路线（Pillow 渲透明 PNG → ffmpeg overlay）。已有清洗好的 SRT 时用 `add_subtitles.py --srt clean.srt`（跳过 whisper）；超宽 CJK 句 `subtitles.py` 会自动按标点拆分不被裁。
+
+## 24. 16:9 长片别用 add_subtitles.py 一条链烧（2026-08-20）
+
+三个连环坑，同一个根因——**把 9:16 短片的字幕工具原样套到 16:9 长片**：
+
+1. **285 级 overlay 链 + 每张 PNG `-loop 1 -t 全片时长`** → ffmpeg 开 285 路流，
+   10 分钟输出 0 字节。改**分段烧**（每段只挂本段字幕）后 4 分钟片 1'17" 跑完。
+2. **字幕 PNG 按源画布渲、烧到成片画布** → 源 3786 / 成片 1920，字放大两倍且被折行切碎
+   （285 条 vs 正确的 149 条）。**PNG 一律按成片画布渲。**
+3. **源素材不是标准 16:9**（3786×2136）→ `scale=1920:-2` 出 1084 高，投稿不标准。
+   收尾加 `crop=1920:1080`。
+
+走 `subtitle/make_events_16x9.py` + `subtitle/burn_chunked_16x9.py`，见 subtitle/README。

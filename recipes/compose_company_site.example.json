@@ -1,0 +1,16 @@
+{
+  "speech": "speech_1080x1920.mov",
+  "out": "_render/company_site_with_pip.mp4",
+  "cues": [
+    {
+      "id": "claimsorted",
+      "kind": "company_site",
+      "source_url": "https://claimsorted.com/",
+      "site_video": "claimsorted_site_scroll.mp4",
+      "start": 63.0,
+      "end": 68.3,
+      "pip": true,
+      "key_rects": [[80, 260, 920, 420]]
+    }
+  ]
+}

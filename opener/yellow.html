@@ -25,7 +25,11 @@
         position: relative; width: 100%; height: 100%;
         display: flex; flex-direction: column; align-items: center;
         justify-content: flex-start;
-        padding: 200px 80px 0;   /* top 200px 避开刘海死区 (y<250) */
+        /* top 360px：既避开刘海死区 (y<250)，又躲开各平台"封面网格裁切"线——
+           opener 标题同时是封面，个人页九宫格会把 9:16 居中裁成竖块：
+           小红书 3:4 切 240 / TikTok 网格切 263 / Instagram 4:5 切 285（最紧）。
+           实测 200px 会让主标题第一行在 IG 上被切掉上半。可按人物头顶位置在 340–400 微调。 */
+        padding: 360px 80px 0;
         z-index: 2;
       }
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Mariah-inspired short cutout sticker overlay. Replace the demo SVG data URLs with sourced transparent PNG/WebP. -->
+<html lang="zh"><head><meta charset="UTF-8"><meta name="viewport" content="width=1080, height=1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { width:1080px; height:1920px; overflow:hidden; background:transparent; font-family:"PingFang SC",system-ui,sans-serif; }
+[data-composition-id="main"] { position:relative; width:1080px; height:1920px; background:transparent; }
+.sticker { position:absolute; display:block; object-fit:contain; filter:drop-shadow(0 10px 15px rgba(0,0,0,.28)); will-change:transform,opacity; }
+</style></head><body>
+<div data-composition-id="main" data-start="0" data-duration="5.0" data-width="1080" data-height="1920" id="root"></div>
+<script>
+// DEMO icons only. Production: replace src with a sourced transparent PNG/WebP or user-owned cutout.
+const icon = (glyph, color) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><circle cx="160" cy="160" r="137" fill="${color}"/><text x="160" y="223" text-anchor="middle" font-size="170" font-family="Arial, sans-serif" fill="#fff">${glyph}</text></svg>`);
+// x/y are final top-left coordinates. Keep all visible bounds outside the subtitle band.
+// from controls the slide direction, while the landing position remains fixed for this cue.
+const STICKERS = [
+  { src:icon('✓','#16A678'), x:100, y:470, w:245, h:245, from:'left',  at:0.35, hold:1.10 },
+  { src:icon('!','#F29A38'), x:735, y:755, w:230, h:230, from:'right', at:1.95, hold:1.05 },
+  { src:icon('?', '#6389DB'),x:785, y:455, w:240, h:240, from:'top',   at:3.50, hold:0.90 }
+];
+const IN=0.30, OUT=0.25, TRAVEL=240;
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+STICKERS.forEach((s,i)=>{
+  const el=document.createElement('img'); el.className='sticker'; el.alt=''; el.src=s.src;
+  Object.assign(el.style,{left:s.x+'px',top:s.y+'px',width:s.w+'px',height:s.h+'px'});
+  document.getElementById('root').appendChild(el);
+  const dx=s.from==='left'?-TRAVEL:s.from==='right'?TRAVEL:0;
+  const dy=s.from==='top'?-TRAVEL:s.from==='bottom'?TRAVEL:0;
+  tl.fromTo(el,{x:dx,y:dy,opacity:0},{x:0,y:0,opacity:1,duration:IN,ease:'power3.out'},s.at);
+  tl.to(el,{opacity:0,x:dx*.25,y:dy*.25,duration:OUT,ease:'power2.in'},s.at+IN+s.hold);
+});
+window.__timelines["main"]=tl;
+window.addEventListener('load',()=>{ if(!window.__hyperframes_runtime) tl.play(); });
+</script></body></html>

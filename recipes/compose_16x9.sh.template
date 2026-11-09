@@ -3,8 +3,8 @@
 #
 # 三种产物，由 flag 控制（可同时出）：
 #   默认           → <OUT>/整片.mp4    口播 base + 全屏 cutaway（base 可带 demo+脸）
-#   PERSON_PIP=1   → <OUT>/整片.mp4    person-pip：干净满屏人脸=base，没内容人满屏、
-#                                      有内容时内容大窗 + 人缩右下小窗（圆角白边）
+#   PERSON_PIP=1   → 旧版固定右下 person-pip。新片需要四位置安全选位时用
+#                    recipes/compose_static_pip.py，不用本模板的固定右下模式。
 #   ALPHA_OUT=1    → <OUT>/broll层.mov ProRes4444 透明整轨（B-Roll only，concat 非重叠法）
 #   LINT=1         → 只跑渲前自检不渲染（体检）。正常 run 也会先自检，不过直接退出。
 #
@@ -22,10 +22,12 @@ PERSON_PIP=0                     # 1 → 整片用 person-pip（SPEECH 必须是
 # person-pip 小窗参数（方形，右下）
 PIP=500; PIP_B=6; PIP_R=44; PIP_MX=64; PIP_MY=72   # 边长 / 白边 / 圆角 / 右边距 / 下边距
 
-# 每条叠层： file|start_s|planned_dur_s  （按时间顺序；ALPHA_OUT 要求各 cue 非重叠）
+# 每条叠层： file|start_s|planned_dur_s|pip(1/0)
+# PERSON_PIP=1 时，静态全屏 cue 填 1；官网滚动 / demo 等动态 cue 默认填 0。
+# 旧三字段 cue 兼容为 pip=1。按时间顺序；ALPHA_OUT 要求各 cue 非重叠。
 OVERLAYS=(
-  "/path/cue1.mp4|77|5"
-  "/path/cue2.mp4|128|5"
+  "/path/cue1.mp4|77|5|1"
+  "/path/cue2.mp4|128|5|0"
   # …
 )
 # ──────────────────────────────────────────
@@ -46,7 +48,9 @@ preflight(){
   else echo "  ✗ SPEECH 不存在：$SPEECH"; ok=0; fi
   [[ "$PERSON_PIP" == "1" ]] && echo "  ⚠ PERSON_PIP=1：确认 SPEECH 是「干净满屏人脸」轨（脸录死在角落的不行）"
   for line in "${OVERLAYS[@]}"; do
-    IFS='|' read -r file start planned <<< "$line"; n=$((n+1))
+    IFS='|' read -r file start planned pip_mode <<< "$line"; n=$((n+1))
+    pip_mode="${pip_mode:-1}"
+    [[ "$pip_mode" == "0" || "$pip_mode" == "1" ]] || { echo "  ✗ cue#$n pip 只能是 0 或 1：$pip_mode"; ok=0; }
     [[ "$file" == /path/* ]] && { echo "  ✗ cue#$n 还是占位路径没填：$file"; ok=0; continue; }
     [[ -f "$file" ]] || { echo "  ✗ cue#$n 文件不存在：$file"; ok=0; continue; }
     local cd_ eend; cd_=$(cue_dur "$file" "$planned"); eend=$(awk -v s="$start" -v d="$cd_" 'BEGIN{printf "%.3f",s+d}')
@@ -78,15 +82,19 @@ else
 fi
 prev="[base]"; union=""
 for line in "${OVERLAYS[@]}"; do
-  IFS='|' read -r file start planned <<< "$line"
+  IFS='|' read -r file start planned pip_mode <<< "$line"
+  pip_mode="${pip_mode:-1}"
   cd_=$(cue_dur "$file" "$planned"); eend=$(awk -v s="$start" -v d="$cd_" 'BEGIN{printf "%.3f",s+d}')
   iargs+=( -itsoffset "$start" -i "$file" )
   fil+="[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}[c${i}];"
   fil+="${prev}[c${i}]overlay=enable='between(t,${start},${eend})':format=auto[v${i}];"
-  prev="[v${i}]"; union+="between(t,${start},${eend})+"; i=$((i+1))
+  prev="[v${i}]"
+  [[ "$pip_mode" == "1" ]] && union+="between(t,${start},${eend})+"
+  i=$((i+1))
 done
 union="${union%+}"
 if [[ "$PERSON_PIP" == "1" ]]; then
+  union="${union:-0}"
   fil+="${prev}[pip]overlay=${PX}:${PY}:enable='${union}':format=auto[vout]"
 else
   fil="${fil%;}"; last="[v$((i-1))]"; fil="${fil%"$last"}[vout]"

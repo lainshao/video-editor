@@ -22,7 +22,11 @@ animator/
 │   ├── scene_blank.html             ← 米底白卡 + caption fade-in（数据卡/抽象概念）
 │   ├── scene_listicle.html          ← 编号 1–4 逐行 stagger reveal（"1, 2, 3 列举"）
 │   ├── scene_progressive_top_card.html ★ ← 顶部安全位单卡轮播 + 末尾全屏 recap（5+ 项长信息）
-│   └── scene_burst_emoji.html ★     ← 群体 emoji 啪啪啪（"X 密度高"视觉冲击）
+│   ├── scene_burst_emoji.html ★     ← 群体 emoji 啪啪啪（"X 密度高"视觉冲击）
+│   ├── scene_numbered_pills.html ★  ← YC 式编号胶囊（3–5 项方向总览）
+│   ├── scene_sticker_slidein.html ★ ← 无底框透明贴图短滑入（不同方向／落点）
+│   ├── scene_tenure_bullets.html ★  ← Hunger 风格透明人物同框 bullet
+│   └── scene_source_progressive_highlight.html ★ ← 真实来源截图逐句黄光
 ├── review/
 │   └── spec_review_template.html    ← 门 2 spec review HTML（iframe 卡片 + 决策 chip）
 └── _hyperframes_meta/               ← hyperframes.json + meta.json（cp 进每个 cue 目录）
@@ -35,16 +39,26 @@ animator/
 | "在 X 时刻强调某个词" / "弹出文字" | `chyron/chyron.html` 黄胶囊 |
 | 长文字 / 不想抢镜的标注 | `chyron/chyron_underline.html` |
 | "1, 2, 3 列举" / "三点 / 四点要素"（≤4 项） | `cutaway/scene_listicle.html` |
+| 3–5 个方向／类别要先看全貌，或用户想保留 YC 视频的胶囊 bullet | `cutaway/scene_numbered_pills.html` ★；门 2 与 `scene_listicle.html` 用相同文字并排给用户选 |
 | 口播逐个介绍 5+ 项（景点/类型/理由） | `cutaway/scene_progressive_top_card.html` ★ |
 | "全屏数据卡 / 对比图" / "切到 X 数据" | `cutaway/scene_blank.html` |
 | "X 密度高 / 大量 / 满地" 视觉冲击 | `cutaway/scene_burst_emoji.html` ★ |
+| "像 Mariah 那样让人物／物件贴图从画面不同位置短暂滑入" | `cutaway/scene_sticker_slidein.html` ★；换成有来源的 PNG/WebP，检查字幕与关键画面遮挡 |
+| "用上次 tenure 的 bullet" / 人物同框讲 3–5 点 | `cutaway/scene_tenure_bullets.html` ★；按实际口播改 reveal 秒点 |
+| 新闻／文章原文里有 2–4 处要逐条讲 | `cutaway/scene_source_progressive_highlight.html` ★；真实截图、原句坐标和原链必填 |
+| 展示一家公司官网（包括滚动页面） | `../recipes/compose_company_site.py`：真实官网录屏＋连续真人 PIP 默认同屏；stock B-roll 不走这个模板 |
+
+官网模板制作：先用 `node ../recipes/capture_company_site.js https://company.example/ site.mp4 5 900` 录真实页面，再按 `../recipes/compose_company_site.example.json` 填官网 URL、录屏、时间窗和关键区域，运行 `python3 ../recipes/compose_company_site.py spec.json`。录屏中的 Logo／文字会随滚动换位置，开头、中段、结尾都要审 PIP 遮挡。
 
 ## 三道门工作流
 
 ```
-speech.mov + 文案 / transcript
+speech.mov + 口播稿（正文 + 素材建议）/ transcript
+   ↓ 0. 有口播稿就先读「素材建议」区，提取锚点原句、画面和来源；
+        没有口播稿才只靠转写规划画面（见 ../SKILL.md）
    ↓ 1. 转录（whisper-cli + ggml-base.bin / ggml-small.bin）
-   ↓ 2. 按转录定位每个 cue 的时间和内容
+   ↓ 2. 按实际转录定位每个 cue 的时间和内容，并把稿中建议逐条对齐；
+        没念到的锚点不硬塞，稿中秒数不替代实际时间码
    ↓ 3. 为每个 cue 决定来源：
         a. 主标题片头  → opener/ 子模块（yellow.html）
         b. HTML 动画  → cutaway/scene_blank.html 等
@@ -53,7 +67,7 @@ speech.mov + 文案 / transcript
    ↓ 4. ★★ 门 1 · 文字 cue 方案预审（在对话里给表格，等用户确认）
         ——这是最便宜的 checkpoint：0 HTML / 0 渲染。
         给一份 markdown 表格：
-        | # | 时间窗 | 类型 | 动画/视觉概念 | 标题 / 重点字 / 文案 | 数据来源 | 对应口播文本 |
+        | # | 时间窗 | 类型 | 动画/视觉概念 | 稿中素材建议 → 采用/调整/跳过 | 标题 / 重点字 / 文案 | 数据来源 | 对应口播文本 |
         让用户扫一眼判断：
         - cue 数对不对（不要太多 / 不要漏）
         - 标题文案 / 重点字符是否符合事实（fact-check 在这一步暴露最便宜）
@@ -62,6 +76,8 @@ speech.mov + 文案 / transcript
           （"密度极高" 而非 "6.7 只/100km² 全球第一"）
         - 动画概念抓不抓得住口播意图
         - 时间窗有没有跟口播节奏对齐
+        - 把 cue 写进项目 `preflight.json`，跑 `python3 ../recipes/preflight.py plan <项目>/preflight.json`；>8 秒无辅助视觉空档必须补画面或写留白理由，0 秒标题必须在表中
+        - 稿中建议调整／跳过的理由和替代画面是否说得通；新补的 cue 标「新增」
         用户确认或反馈"改 X / 删 Y / 加 Z"，回到 4，可以多轮直到锁定。
         ★ 不要跳过这一步直接写 HTML——除非 cue 极少（≤2 个）且都是已用过
         的 well-known 模板（如纯 opener + 一段 stock）。

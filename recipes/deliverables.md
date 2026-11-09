@@ -60,7 +60,24 @@
 
 ## 门 3 交付清单（打勾）
 
+### P0 自动预检（9:16 整片必跑）
+
+复制 `preflight.example.json` 为项目 `preflight.json`，填实际时长、全部**有效辅助视觉** cue、0 秒标题、字幕入口和抽帧时间。字幕、常驻 Logo、纯人像不计辅助视觉。
+
+```bash
+python3 ~/.claude/skills/video-editor/recipes/preflight.py plan <项目>/preflight.json
+python3 ~/.claude/skills/video-editor/recipes/preflight.py final <项目>/preflight.json
+# 打开 <项目>/_review/preflight/contact_sheet.jpg 看 1s/3s 标题、短/长字幕、PIP/Logo/署名遮挡
+# 复制 review_example.json，确认三项后改为 true；若成片有变化，SHA-256 会自动使旧 review 失效
+python3 ~/.claude/skills/video-editor/recipes/preflight.py final <项目>/preflight.json --review <项目>/_review/preflight/review.json
+```
+
+`plan` 应在门 1 cue 表完成时跑；8 秒以上纯人像会 FAIL，可补与口播相关的证据画面，也可写确有叙事作用的 `gap_exceptions` 理由。`final` 在每轮交片前跑；未看成片帧或有字幕遮挡就不能标通过。此工具检查计划的时间窗、字幕参数和实际成片抽帧；画面是否真的可读及无碰撞仍需人工看 contact sheet。
+
+标准字幕 CLI 会生成 `.subtitle.json` 收据；如果成片改名或搬目录，在 `preflight.json` 的 `subtitle.receipt` 填收据实际路径，最终检查用视频 SHA-256 确认其对应同一条片。
+
 - [ ] `<视频代号>-成片.mp4`（和/或 `-broll.mov`）
+- [ ] `preflight.py final` 对当前成片返回 PASS（9:16 整片）
 - [ ] `<视频代号>-标题层.png`（透明，1080×1440）
 - [ ] `<视频代号>-时间轴.txt`
 - [ ] 提醒用户：封面用同一张标题层；说「OK / 完成」我就登记进成片文案库

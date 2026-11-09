@@ -134,7 +134,7 @@ function collectTextMetrics() {
 
 // ── 判定规则（node 侧）────────────────────────────────────────────
 // positional=true 的规则只在落定状态判定（见文件头注释）
-function judge(presetKey, sample, issues, sampleIdx) {
+function judge(presetKey, sample, issues, sampleIdx, isCover = false) {
   const { w: W, h: H } = PRESETS[presetKey];
   const add = (level, rule, m, detail, positional = true, mag = 999) =>
     issues.push({ level, rule, el: m ? m.tag : '', text: m ? m.text : '', detail, positional, sampleIdx, mag });
@@ -145,6 +145,12 @@ function judge(presetKey, sample, issues, sampleIdx) {
   for (const m of sample.metrics) {
     if (presetKey === '9x16') {
       if (m.top < 192) add('FAIL', '顶部安全区', m, `文字 top=${m.top.toFixed(0)} < 192（刘海/状态栏切）`, true, 192 - m.top);
+      // 封面网格裁切（只对 opener/标题卡这类"会当封面"的 cue 生效）：
+      // 各平台个人页九宫格把 9:16 居中裁成竖块，上方直接切掉——
+      // 小红书 3:4 切 240 / TikTok 网格切 263 / Instagram 4:5 切 285（最紧）。
+      // 2026-08-08 taste 视频实证：padding-top 200 的标题在 IG 九宫格被切掉整个第一行。
+      if (isCover && m.top < 285)
+        add('FAIL', '封面裁切区', m, `文字 top=${m.top.toFixed(0)} < 285——opener 同时是封面，IG 九宫格 4:5 居中裁会切掉顶部 285px（小红书 240/TikTok 263）。标题 padding-top 用 340–400`, true, 285 - m.top);
       if (m.bottom > 1632) add('FAIL', '底部安全区', m, `文字 bottom=${m.bottom.toFixed(0)} > 1632（自动字幕/商品卡盖）`, true, m.bottom - 1632);
       if (m.left < 78) add('FAIL', '左边距', m, `left=${m.left.toFixed(0)} < 80（全模板统一 80px 边距）`, true, 80 - m.left);
       if (m.right > W - 78) add('FAIL', '右边距', m, `right=${m.right.toFixed(0)} > ${W - 80}（文字宽应 ≤920）`, true, m.right - (W - 80));
@@ -217,7 +223,9 @@ function judge(presetKey, sample, issues, sampleIdx) {
         await new Promise(r => setTimeout(r, 120));
       }
       const sample = await page.evaluate(collectTextMetrics);
-      judge(pk, sample, issues, si);
+      // opener / 标题卡 / 封面层 = 会被当封面帧的 cue，额外受"封面网格裁切"约束
+      const isCover = /opener|title|cover|封面|标题/i.test(abs);
+      judge(pk, sample, issues, si, isCover);
     }
     await page.close();
 

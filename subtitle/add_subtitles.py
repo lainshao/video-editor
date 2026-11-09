@@ -19,6 +19,7 @@ Options:
   --margin PX           subtitle distance from bottom (default: subtitles.SUB_MARGIN_V)
   --fast                videotoolbox encode (default; pass --quality for libx264)
   --quality             libx264 high-quality encode (slower)
+  --copy-audio          copy the source audio bitstream (avoid another AAC encode)
 
 Captions support **bold** markers (force a word yellow) in addition to the
 keyword list.
@@ -34,6 +35,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 import subtitles
+from receipt import write_receipt
 
 # Whisper 模型路径：环境变量优先，默认 ~/.whisper-models/ggml-large-v3-turbo.bin
 WHISPER_MODEL = Path(os.environ.get(
@@ -142,9 +144,18 @@ def main():
     ap.add_argument('--corrections', default=None)
     ap.add_argument('--no-default-kw', action='store_true')
     ap.add_argument('--margin', type=int, default=subtitles.SUB_MARGIN_V)
+    ap.add_argument('--allow-margin-override', action='store_true',
+                    help='explicitly acknowledge a user-approved margin change')
     ap.add_argument('--fast', action='store_true', default=True)
     ap.add_argument('--quality', action='store_true')
+    ap.add_argument('--copy-audio', action='store_true',
+                    help='preserve the input audio stream without re-encoding')
     args = ap.parse_args()
+
+    if args.margin < 288:
+        ap.error('9:16 字幕底边距不得低于 288px；请上移 PIP、Logo 或署名，不要下压字幕')
+    if args.margin != subtitles.SUB_MARGIN_V and not args.allow_margin_override:
+        ap.error(f'单语字幕默认 margin={subtitles.SUB_MARGIN_V}px；改位置需显式加 --allow-margin-override')
 
     video = args.video.expanduser().resolve()
     if not video.exists():
@@ -201,11 +212,13 @@ def main():
     else:
         enc = ['-c:v', 'h264_videotoolbox', '-b:v', '8M', '-maxrate', '10M',
                '-bufsize', '16M', '-profile:v', 'high']
+    audio_enc = ['-c:a', 'copy'] if args.copy_audio else ['-c:a', 'aac', '-b:a', '192k']
     cmd = ['ffmpeg', '-y'] + inputs + [
         '-filter_complex', ';'.join(parts),
         '-map', '[vout]', '-map', '0:a?',
     ] + enc + [
-        '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
+        '-pix_fmt', 'yuv420p',
+    ] + audio_enc + [
         '-movflags', '+faststart', str(out),
     ]
     print(f"Burning → {out}")
@@ -213,7 +226,8 @@ def main():
     if proc.returncode != 0:
         print('\n'.join(proc.stderr.splitlines()[-30:]))
         sys.exit(f"ffmpeg failed ({proc.returncode})")
-    print(f"\n✓ Done: {out}")
+    receipt = write_receipt(out, "single", args.margin, "add_subtitles.py")
+    print(f"\n✓ Done: {out}\nSubtitle receipt: {receipt}")
 
 
 if __name__ == '__main__':

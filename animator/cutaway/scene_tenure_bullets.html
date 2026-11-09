@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Hunger beats tenure 风格：透明叠人物；讲到哪条才出现并高亮。复制后改五条文字与 reveal 秒点。 -->
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+#root{position:relative;width:1080px;height:1920px}
+.shade{position:absolute;left:0;right:0;top:0;height:820px;background:linear-gradient(180deg,rgba(18,16,14,.68),rgba(18,16,14,.32) 72%,transparent)}
+.heading{position:absolute;top:205px;left:85px;color:#f4eee2;font-size:32px;font-weight:700;letter-spacing:.04em;text-shadow:0 2px 8px #000}
+.stack{position:absolute;top:270px;left:85px;right:85px;display:flex;flex-direction:column;gap:16px}
+.bullet{display:flex;align-items:center;gap:22px;min-height:60px;font-size:44px;line-height:1.15;font-weight:740;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.72)}
+.num{display:inline-block;flex:none;width:44px;font-family:Arial,sans-serif;font-size:32px;font-weight:800;text-align:left}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+ <div class="shade"></div><div class="heading">Felix 的 5 条建议</div>
+ <div class="stack">
+  <div class="bullet" id="b1"><span class="num">1.</span><span>先找业务价值</span></div>
+  <div class="bullet" id="b2"><span class="num">2.</span><span>提一个大胆想法</span></div>
+  <div class="bullet" id="b3"><span class="num">3.</span><span>自己动手做出来</span></div>
+  <div class="bullet" id="b4"><span class="num">4.</span><span>只讲一个好点子</span></div>
+  <div class="bullet" id="b5"><span class="num">5.</span><span>用新视角看问题</span></div>
+ </div>
+</div>
+<script>
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+gsap.set('.bullet',{opacity:0,y:18});
+// 这些是示例秒点。正式片按实际口播改，最后一项至少留 2.5 秒。
+const reveal=[0.25,2.75,5.35,8.05,10.75];
+reveal.forEach((at,i)=>{
+ const id='#b'+(i+1);
+ tl.to(id,{opacity:1,y:0,color:'#ffe081',duration:.45,ease:'power2.out'},at);
+ if(i) tl.to('#b'+i,{opacity:.76,color:'#fff',fontSize:32,duration:.3},at);
+});
+window.__timelines["main"]=tl;
+if(!window.__hyperframes_runtime) tl.play();
+</script></body></html>

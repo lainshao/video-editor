@@ -1,0 +1,28 @@
+{
+  "video": "交付/片名-成片.mp4",
+  "duration": 18.0,
+  "title_required": true,
+  "title": {
+    "text": "视频标题原文",
+    "asset": "工作/_render/opener_alpha.mov"
+  },
+  "subtitle": {
+    "required": true,
+    "style": "bilingual",
+    "margin": 380,
+    "burner": "add_bilingual_subtitles.py",
+    "user_approved_override": false
+  },
+  "cues": [
+    {"start": 0, "end": 4.5, "kind": "opener", "note": "黄字衬线标题"},
+    {"start": 10, "end": 18, "kind": "source", "note": "原文截图"}
+  ],
+  "gap_exceptions": [
+    {"start": 4.5, "end": 10, "reason": "示例无需填写；只有超过 8 秒且确需留白才写"}
+  ],
+  "review_frames": [
+    {"time": 8, "kind": "short_subtitle", "label": "短字幕"},
+    {"time": 12, "kind": "long_subtitle", "label": "最长字幕"},
+    {"time": 15, "kind": "collision", "label": "字幕与 PIP/Logo/署名同屏"}
+  ]
+}

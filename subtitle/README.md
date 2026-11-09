@@ -40,8 +40,8 @@ python add_subtitles.py speech.mov --out final_with_subs.mp4
 # 高质量编码（默认 videotoolbox 快；--quality 走 libx264 CRF 19 慢但小）
 python add_subtitles.py speech.mov --quality
 
-# 改字幕位置（默认 bottom margin 375px 避开平台底部 UI）
-python add_subtitles.py speech.mov --margin 400
+# 仅在用户明确要求改位置后覆盖默认值；仍须满足 9:16 安全区
+python add_subtitles.py speech.mov --margin 400 --allow-margin-override
 
 # 英文视频
 python add_subtitles.py speech.mov --lang en
@@ -58,6 +58,10 @@ python add_subtitles.py speech.mov --lang en
 | 关键词高亮 | 暖金 `#FFD320` | 与 animator 的 chyron 黄 `#F2C94C` 不一致——开源前应统一 |
 | 字体 | PingFang SC Semibold → Hiragino → STHeiti → Arial Unicode | CJK fallback chain |
 
+9:16 安全底线是 **288px**。两条烧字幕 CLI 都会拒绝低于此值的 margin；修改默认位置时必须显式传 `--allow-margin-override`，并在最终合成帧检查字幕与 PIP、Logo、来源署名是否相撞。单片脚本直接改模块常量会绕过 CLI 检查，正式成片不要走这种做法。
+
+标准 CLI 烧录完成后会在成片旁生成同名 `.subtitle.json`，记录最终视频的 SHA-256、字幕类型、margin 和入口。整片交付时 `recipes/preflight.py final` 会核对这份记录；自写单片脚本、后来再次改动视频、或把记录拿去配另一条片都会被挡住。成片改名时把这份记录一起放到交付目录，并在项目 `preflight.json` 的 `subtitle.receipt` 指向它。
+
 样式调整改 `subtitles.py` 顶部常量：
 ```python
 SUB_FONT_SIZE = 58
@@ -66,6 +70,78 @@ SUB_BOX_ALPHA = 165
 SUB_RADIUS = 16
 SUB_YELLOW = (255, 211, 32, 255)
 ```
+
+
+## 16:9 横屏长片（★ 走这条，别用 add_subtitles.py）
+
+`add_subtitles.py` 是按 **9:16 短片**（1080×1920、几十条字幕）写的。直接拿去烧
+**16:9 长片**会出三个问题，都真实踩过（2026-08-20，4 分钟 3786×2136 录屏）：
+
+| 症状 | 根因 |
+|---|---|
+| 跑十分钟输出 0 字节 | 285 条字幕串成 **285 级 overlay 链**，每张 PNG 还用 `-loop 1 -t <全片时长>` 当输入 —— ffmpeg 要同时开 285 路流，每帧过完整条链 |
+| 字幕大得离谱、还被切成一堆碎片（出现单词独占一条） | PNG 按**源画布**（3786）渲染，却烧到**成片画布**（1920）上，等于放大两倍；放大后更容易超折行宽，于是被切碎 |
+| 成片高度 1084 而不是 1080 | 源素材不是标准 16:9（3786×2136 ≈ 1.7725），`scale=1920:-2` 出来就是 1084 |
+
+**正确路径（两步）：**
+
+```bash
+# 1) 转写 + 修正 + 按【成片画布】渲字幕 PNG → events.json
+python3 ~/.claude/skills/video-editor/subtitle/make_events_16x9.py \
+    <video> <corrections.txt> "关键词1,关键词2"
+
+# 2) 分段烧（每段只挂本段十几条）+ 裁到标准 1080 + concat
+python3 ~/.claude/skills/video-editor/subtitle/burn_chunked_16x9.py <video> [out.mp4]
+```
+
+4 分钟片实测 **1 分 17 秒**跑完（对比：一条链走到底跑十分钟没动静）。
+
+**16:9 字幕样式基线**（2026-08-20 用户拍板，参考帧对齐）：
+
+| 项 | 值 @1920×1080 |
+|---|---|
+| 字号 | **48px**（字幕条高约 65px，占画面 6%）|
+| 方框 | 黑底 alpha **205**、圆角 8、padding 22/10（贴合文字，不要肥） |
+| 底边距 | 110px |
+| 折行宽 | 1180px |
+| 关键词高亮 | 暖金 `#FFD320`；**AI / PPT 这类高频词也要进关键词表**，否则整句纯白没重点 |
+
+> ⚠️ 9:16 的 52px / margin 375 / max_w 660 是给竖屏抠像口播用的（左右要留抠像走廊），
+> **别把那套数搬到横屏**。
+
+## 双语字幕（英文口播 / 出海线）
+
+英中双语走 `add_bilingual_subtitles.py`，**不是** `add_subtitles.py`。样式模板 "F"，
+2026-08-13 用户拍板冻结，规格在 `bilingual.py` 顶部：
+
+| 属性 | 值 |
+|---|---|
+| 版式 | 英文在上、中文在下，**两行不共用底框** |
+| 英文 | 纯白 `#FFFFFF` · 60px · Helvetica Bold |
+| 中文 | 奶黄 `#EBD98B` · 44px · Hiragino Sans GB W6 |
+| 描边 / 投影 | 2px 黑描边 + 5px 柔投影（**不要 3px 以上**，字形内白会被吃掉）|
+| 底边距 | 380px |
+| 关键词高亮 | 默认关闭（中文行已经是黄的，再加一种黄就是"全是那个黄色"）|
+
+```bash
+# 先抽帧审样式，不烧片
+python add_bilingual_subtitles.py final.mp4 --srt bilingual.srt --preview 1.2,19,87
+
+# 确认后烧整片
+python add_bilingual_subtitles.py final.mp4 --srt bilingual.srt
+```
+
+双语 SRT 格式 —— 每块两行正文，默认第一行英文、第二行中文（中文在前加 `--zh-first`）：
+
+```
+1
+00:00:00,000 --> 00:00:02,400
+Everybody is talking about how taste is so important
+所有人都在说，AI 时代品味有多重要
+```
+
+设计依据：旧版把中英塞进同一个半透明黑框，两行挤成一坨、中文像英文的附属。
+新版靠**颜色 + 字号 + 无框**分离两种语言，英文那行对齐 IG/Reels 的通行做法。
 
 ## 关键词高亮：两种方式
 

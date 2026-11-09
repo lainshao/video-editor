@@ -27,12 +27,12 @@
 ## 三道门（和 animator 一样，每道门 STOP 等确认）
 
 **门 1 · 帧方案**
-1. 转写：`whisper-cli`（build.sh 会自动做，或先单独跑拿 `transcript.srt`）。
+1. 有口播稿时先读正文和「素材建议」区，再转写：`whisper-cli`（build.sh 会自动做，或先单独跑拿 `transcript.srt`）。素材建议只作画面参考，不进入字幕。
 2. 读转写，把口播切成段（开场 / 第一点 / 第二点 / 板块…），**每段一张 case-step 帧**：
    - `title` = 当前板块（如"为什么用 AI 做 PPT"）
    - `sub` = 当前的点（"① 快" / "② 互动性强"…，对应口播的第一/第二/第三）
    - **底部不放内容**——留给字幕
-3. 在 chat 里给「分段表」：`帧 | 时间码 | title | sub`。**STOP 等用户 OK/改/砍。**
+3. 在 chat 里给「分段表」：`帧 | 时间码 | title | sub | 稿中素材建议 → 采用/调整/跳过`。时间码按实际转写定位；稿中建议若涉及录屏或来源页面，标明它对应哪一段、由谁提供／制作。跳过或调整时写原因；新增的画面标「新增」。**STOP 等用户 OK/改/砍。**
 
 **门 2 · 渲帧 review**
 4. 写 `manifest.yaml`（doc-to-slides，`template: case-step`，`theme: hannah`，deck 级 `series`/`index`）+ `timeline.tsv`（`帧文件名<TAB>秒`，秒 = 该段口播时长，从 SRT 段边界对齐）。

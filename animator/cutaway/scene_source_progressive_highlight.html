@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 原始来源截图逐层高亮：必须换为真实截图；矩形坐标与口播原句逐条核对。 -->
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+#root{position:relative;width:1080px;height:1920px;padding:540px 64px 320px;background:#f5f1ea}
+.paper{position:relative;width:952px;height:320px;background:#fff;box-shadow:0 22px 64px #29201930;overflow:hidden}
+.source{display:block;width:100%;height:auto}
+.marker{position:absolute;background:rgba(255,226,77,.55);mix-blend-mode:multiply;border-radius:6px;transform-origin:left center;transform:scaleX(0)}
+.credit{position:absolute;left:80px;top:900px;color:#4e4a43;font-size:24px;white-space:nowrap}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1080" data-height="1920">
+ <div class="paper"><img class="source" src="source.png" alt="真实来源截图">
+  <!-- 坐标相对于 .paper，需按原文句子在实际截图上的位置重填；每句可用多个矩形。 -->
+  <div class="marker" id="h1" style="left:48px;top:4px;width:305px;height:35px"></div>
+  <div class="marker" id="h2" style="left:260px;top:45px;width:490px;height:35px"></div>
+  <div class="marker" id="h3" style="left:8px;top:88px;width:530px;height:35px"></div>
+ </div>
+ <div class="credit">来源：原站点／作者 · 日期（按真实页面填写）</div>
+</div>
+<script>
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+// 初看原图 0.7s；每段约 0.45s 扫过，然后留时间阅读。按口播重新定秒点。
+[["#h1",.7],["#h2",2.55],["#h3",4.4]].forEach(([id,at])=>tl.to(id,{scaleX:1,duration:.45,ease:'power2.out'},at));
+window.__timelines["main"]=tl;
+if(!window.__hyperframes_runtime) tl.play();
+</script></body></html>

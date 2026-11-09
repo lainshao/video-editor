@@ -79,7 +79,7 @@
 <body>
 <!-- ▶ 改 data-duration 成总时长 -->
 <div id="root" data-composition-id="main"
-     data-start="0" data-duration="4.5" data-width="1080" data-height="1920">
+     data-start="0" data-duration="6.0" data-width="1080" data-height="1920">
   <div class="card" id="card">
     <div class="list">
       <!-- ▶ 改下面三行的 .num 和 .text；要 4-5 行就复制 .row 加 id="r4"/"r5" -->
@@ -114,7 +114,7 @@ tl.to("#r2", { opacity: 1, x: 0, duration: 0.30, ease: "power3.out" }, 1.40);
 tl.to("#r3", { opacity: 1, x: 0, duration: 0.30, ease: "power3.out" }, 2.80);
 
 // 整组退场（结束前 0.40s 开始）
-tl.to("#card", { opacity: 0, y: -16, duration: 0.40, ease: "power2.in" }, 4.10);
+tl.to("#card", { opacity: 0, y: -16, duration: 0.40, ease: "power2.in" }, 5.60);
 
 window.__timelines["main"] = tl;
 

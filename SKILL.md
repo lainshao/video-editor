@@ -1,6 +1,6 @@
 ---
 name: video-editor
-description: 9:16 + 16:9 双画幅短视频合成 / 剪辑 skill（做视频的唯一入口）。三个子模块——**opener**（黄字衬线 4.5s 标题卡）、**animator**（chyron / cutaway / listicle / spec_review HTML 评审，走"三道门"工作流）、**subtitle**（whisper 自动转写 + 关键词高亮 PNG overlay 烧字幕）。触发后**先问做什么**：① 只下字幕 ② 只烧标题 ③ 做新动画 cue / 整片合成 ④ 全流程（口播→cue→动画→合成→字幕）。输出（默认三类，落 Movies 交付文件夹）① 整片 mp4 / 可选 alpha 通道 broll 层 mov ② 3:4 标题透明图层 PNG ③ 章节时间轴 txt。触发关键词："剪一下这个视频"、"剪视频 / 剪辑"、"做一期视频"、"出整片"、"加动效 / 动画"、"加字幕 / chyron / 弹出文字"、"片头 / 标题卡 / opener"、"把口播和 B-roll 合成"、"新一期 X 系列"。实拍 stock 素材由本 skill 当总指挥委托 footage-finder 抓取（横 / 竖屏均可）。
+description: 9:16 + 16:9 双画幅短视频合成 / 剪辑 skill（做视频的唯一入口）。三个子模块——**opener**（黄字衬线 4.5s 标题卡）、**animator**（chyron / cutaway / listicle / spec_review HTML 评审，走"三道门"工作流）、**subtitle**（whisper 自动转写 + 关键词高亮 PNG overlay 烧字幕）。触发后**先问做什么**：① 只下字幕 ② 只烧标题 ③ 做新动画 cue / 整片合成 ④ 全流程（口播→cue→动画→合成→字幕）。输出（默认三类，落 Movies 交付文件夹）① 整片 mp4 / 可选 alpha 通道 broll 层 mov ② 3:4 标题透明图层 PNG ③ 章节时间轴 txt。触发关键词："剪一下这个视频"、"剪视频 / 剪辑"、"做一期视频"、"出整片"、"加动效 / 动画"、"加字幕 / chyron / 弹出文字"、"片头 / 标题卡 / opener"、"把口播和 B-roll 合成"、"新一期 X 系列"。也支持 Maria 式口播：真实文章／新闻截图、真人反应和局部图片，素材与节奏按内容选，不以 Emoji 卡代替原文。实拍 stock 素材由本 skill 当总指挥委托 footage-finder 抓取（横 / 竖屏均可）。
 ---
 
 # Video Editor · 视频工人
@@ -15,6 +15,7 @@ description: 9:16 + 16:9 双画幅短视频合成 / 剪辑 skill（做视频的�
 - "新一期 [出海 / AI 创业 / X 系列]"
 - "给口播加字幕 / chyron / 弹出文字 / 标题卡"
 - **"加动效 / 加动画 / 加视觉"**
+- "给口播加 Maria 式真实文章画面 / 真人反应 / 局部图片" → `reaction_overlay`（1080×1920 竖屏口播；先读 `recipes/reaction_overlay.md`）
 
 不触发但相关（委托给兄弟 skill，video-editor 当总指挥）：
 - 实拍 stock 素材 / stock footage / B-roll 空镜 → 调 `footage-finder` skill
@@ -26,9 +27,38 @@ description: 9:16 + 16:9 双画幅短视频合成 / 剪辑 skill（做视频的�
 | cue 类型 | 谁做 | 产物 |
 |---|---|---|
 | `real_footage` | **footage-finder** skill | 裁好画幅的实拍 mp4 候选 + 评审页 |
-| `news_highlight` | **news-highlight** skill | 真新闻黄光划重点卡 mp4（Vox 式） |
+| `news_highlight` | **news-highlight** skill | 真新闻标题黄光划重点卡 mp4（Vox 式） |
+| `source_progressive_highlight` | 本 skill `animator/cutaway/scene_source_progressive_highlight.html` | 真实新闻／文章原截图上逐句黄光，不重画媒体页面 |
+| `tenure_bullets` | 本 skill `animator/cutaway/scene_tenure_bullets.html` | 人物同框编号 bullet：当前项黄、旧项渐淡 |
+| `numbered_pills` | 本 skill `animator/cutaway/scene_numbered_pills.html` | YC 式 01–04 白色胶囊＋橙色弧边，分组概览逐项出现；与现有 listicle 同内容二选一预览 |
+| `company_site` | 本 skill `recipes/compose_company_site.py` | 真实官网滚动录屏全屏＋连续真人圆形 PIP；官网默认 PIP，逐段避开字幕和关键区域 |
+| `cutout_sticker_slidein` | 本 skill `animator/cutaway/scene_sticker_slidein.html` | 有来源的透明人物／物件贴图，短暂停留、从不同方向滑入；不套旧白框反应卡 |
+| `source_quote` / `source_screenshot` | 本 skill 找原文并截取真实页面 | 带原网页链接、对应段落和标重点的真截图；引用不能用重画卡代替 |
+| `real_person_reaction` | 本 skill 先找用户素材／原始公开视频，必要时委托 **footage-finder** | 有来源的真人照片或短视频；不自动换成 Emoji |
 | opener / chyron / cutaway / listicle / spec_review | 本 skill animator/opener | HTML→mov/mp4 |
+| `reaction_overlay`（人物持续出镜、真实素材局部出现） | 本 skill `recipes/reaction_overlay.py` + 现有视频合成 | 静态图叠层与真人片段合成；cue JSON、来源链接和素材可复用 |
 | 字幕 | 本 skill subtitle | 关键词高亮烧字幕 |
+
+## 口播稿中的素材建议：做 cue 前先读
+
+适用于带画面的整片、动画 cue、`reaction_overlay` 和 3:4 `slidecast`。用户提供口播稿（HTML / Markdown / 飞书文档）时，先读**口播正文和独立的「素材建议」区**；如果只给了录音或视频，先查同一选题文件夹中是否有对应口播稿。只有字幕或片头的单点任务无需做这一步。
+
+- 「素材建议」是编辑意图，不是要念出来的台词；Whisper 转写只负责核实实际说了什么、确定时间码，**不能因为重新转写就丢掉稿里的画面建议**。
+- 每条建议按「锚点原句／想展示的画面／原始素材或来源链接／备选」读取。先用锚点在实际转写中找位置；口播改词或调序时按语义重新对齐，不机械套用稿中的预计秒数。没念到的段落不硬塞素材。
+- 门 1 cue 表加一列「稿中素材建议 → 采用／调整／跳过」。采用时保留对应原始链接；调整或跳过时写一句原因，并给替代画面。稿中没有建议的段落仍可按口播内容补 cue，但要标为「新增」。
+- 原始链接失效、事实变化或画面不适合当前画幅时先核实再替换；不要为了照单执行而用不准确的截图、仿制原网页，或与实际口播错位的画面。
+- 已有口播稿却找不到素材建议区时，正常完成剪辑，不要求用户重写稿。最终 cue 方案以**实际口播 + 用户在门 1 的反馈**为准。
+
+写新口播稿时，配套格式见 `html-report` skill 的「口播素材建议」章节。
+
+## 真实页面与动态画面：默认剪辑规则
+
+- **说到具体公司／产品，就展示其真实官网或官方产品界面。** 保留站点标识、公司名和能证明身份的真实 visual；优先录制页面滚动、鼠标定位、产品 demo 或局部推进。官网录制用 `recipes/capture_company_site.js`，合成用 `recipes/compose_company_site.py`；不要只贴 Logo，也不要用自制仿网页卡代替官网。官网不可访问时才用来源可核的官方截图，并在 cue 表写明原因。
+- **能随口播推进的信息，逐项动起来。** 例如「1、2、3、4」四个方向按说到的顺序逐个揭示，高亮当前项，最后短暂留全貌；11 项完整列表可以分组／分屏进入，但最终须给观众看清全部 11 项。不要在第一项时就把四项全摆成静态页，也不要用无信息的循环漂浮代替逐项呈现。
+- **全屏静态资料可叠动态真人 PIP；真实公司官网展示默认叠 PIP，即使官网在滚动。** 官网用 `recipes/compose_company_site.py`：真实页面录屏全屏，连续口播视频裁成圆形小窗。stock B-roll 视频默认不叠 PIP。每个 cue 先标字幕区和最重要的 visual key，再从左上、右上、左中、右中四个安全位置中选一处；相邻 cue 有多个安全位置时轮换，不让所有公司页固定在同一角。同一 cue 内固定位置，不跳动。没有安全位置就缩小、改变网页裁切，仍无解时记录例外并取消。静态资料走 `recipes/compose_static_pip.py`。具体见 `CONVENTIONS.md` 第九节。
+- **有序清单先给两种实际画面供选择。** 同一组 3–5 项内容，`scene_numbered_pills.html` 做全屏编号胶囊，`scene_listicle.html` 做人物同框的黄圆编号列表；门 2 用相同文案并排展示。分类／方向总览优先编号胶囊，连续解释每一项优先 listicle；Hunger 式顶部 bullet 是第三种更轻的同框清单。定稿后按实际口播时间逐项出现，不在第一项就露出全貌。
+- **短贴图和适合入场的资料画面可从四边滑入。** 真实人物／物件贴图、meme、照片、局部截图可按 cue 从上、左、下、右四个方向轮换或用固定种子随机挑选；先检查路径不会扫过字幕、人脸、原文或关键数据。整屏官网录屏和需要直接辨认的原帖视频，按内容决定是否适合滑入，不为了凑动感强制加转场。入场约 0.25–0.35 秒，落定后留足阅读时间；同一镜头内不反复随机移动。贴图用 `animator/cutaway/scene_sticker_slidein.html`，不要启用旧白框 Emoji 反应卡。
+- **视觉节奏门槛：解释型口播连续纯人像画面默认不超过 8 秒。** 从上一段有效辅助视觉退场到下一段入场计时；超过 8 秒必须在 cue 表标出并说明为什么留白。前 5 秒内先给标题或第一条证据。这里是本账号的剪辑检查线，不是 Mariah 视频测出的固定频率；不要为凑秒数插 Emoji 或重复口播的文字卡。有效辅助视觉应是来源页面、产品操作、实拍、图表、逐项清单或有信息的新视觉状态；普通字幕、常驻标题和单纯嘴型变化不算。完整口径及 QA 见 `CONVENTIONS.md`。
 
 ## 第零步 · 画幅 + 入口（★ video-editor 是整条工程的唯一入口）
 
@@ -82,6 +112,7 @@ video-editor 是**总指挥**——用户做视频从这里进，**不用自己�
 | "新一期 X 系列" / "做一期视频" / "出整片" | 4 · 全流程 |
 | 上下文已经在做整片，想加 chyron / cutaway | 3 · animator/ |
 | "实操教学 / 录屏演示 / 我怎么用 AI 做 X" / 100 个 AI 实操案例系列 | 5 · slidecast/（3:4） |
+| "像 Mariah 一样给竖屏口播加真实文章、真人反应和图片"，且用户已给原视频 | 3 · `reaction_overlay`；先确认源片为 1080×1920，读 `recipes/reaction_overlay.md` |
 
 **关键原则**：1、2 是单点操作，**不走三道门**；3、4 必须走三道门。
 
@@ -139,13 +170,15 @@ video-editor 是**总指挥**——用户做视频从这里进，**不用自己�
 |---|---|---|
 | `opener/` | 4.5s 黄字衬线标题卡，透明 alpha 叠层 | `opener/README.md` |
 | `animator/` | chyron / cutaway / listicle / spec_review，三道门工作流 | `animator/README.md` |
-| `subtitle/` | whisper 转写 → 关键词高亮 PNG overlay → 烧字幕 | `subtitle/README.md` |
+| `subtitle/` | whisper 转写 → 关键词高亮 PNG overlay → 烧字幕。**9:16 用 `add_subtitles.py`；16:9 长片必须走 `make_events_16x9.py` + `burn_chunked_16x9.py`**（一条链烧会卡死，见 README） | `subtitle/README.md` |
 | `slidecast/` | **口播实操教学片（3:4）**：口播 → case-step 录屏窗 slide 按时间码硬切 + 字幕 → 预览 mp4 + 透明层 mov | `slidecast/README.md` |
+| `reaction_overlay` | 人物口播为底片，优先真实来源截图与真人反应；按内容决定素材和停留，不按固定频次撒 Emoji | `recipes/reaction_overlay.md` |
 
 ## 共用规范
 
 - **交付规范**：`做内容/_运营文档/视频成片流水线-模板.md` —— 一条视频 = 两个同名文件夹（工作 / 交付）+ 门 3 默认三产物（成片 / 3:4 标题层 / 时间轴）落 `~/Movies/<系列>/<视频代号>/`。整片流程走这份
 - **交付产物 recipe**：`recipes/deliverables.md`（标题透明层怎么渲 · 时间轴怎么从 cue plan 生成 · 交付文件夹命名）
+- **P0 交片门**：9:16 整片在门 1 后跑 `python3 recipes/preflight.py plan <项目>/preflight.json`，每轮交片前跑 `python3 recipes/preflight.py final <项目>/preflight.json` 并看抽帧、填 review 后再次通过；查 0 秒标题、字幕 preset、>8 秒视觉空档与 PIP/Logo/署名遮挡。格式见 `recipes/preflight.example.json` 和 `recipes/deliverables.md`。
 - **视觉规范**：`CONVENTIONS.md`（safe zone、Hana 调色板、chyron 时序、字号层级、climax 规则） —— 任何子模块写 HTML 前必读
 - **布局 lint（★ 门 2 必跑）**：`node recipes/lint_layout.js <cue.html>`——puppeteer 渲染后机器检 安全区 / 最小字号 22px / 文字宽 ≤920 / 居中偏移 / 字号种数，9:16·16:9·3:4 三预设自动识别，动画 cue 按落定状态判。FAIL 修完才能给用户看 spec review。故意越界的装饰元素加 `data-lint-ignore`
 - **环境自检**：`bash recipes/doctor.sh`——新机器 / 渲染报错先跑（ffmpeg / whisper / Chrome / puppeteer-core / avconvert / 字体 11 项）
@@ -178,7 +211,7 @@ video-editor 是**总指挥**——用户做视频从这里进，**不用自己�
 | "全屏数据卡 / 对比图" / "切到 X 数据" | `animator/cutaway/scene_blank.html` | 全屏白底 cutaway · caption top 280px · 不透明 mp4 |
 
 **关键原则**：
-- **视频"标题" = 0s 片头**，默认就是。即使口播在 22s 才说到这个 phrase，标题仍然在 0s 出。
+- **视频"标题" = 0s 片头**，默认就是。即使口播在 22s 才说到这个 phrase，标题仍然在 0s 出。沿用黄字主标题＋白字副标题的账号格式；主标题只有一行也保留白字层，除非用户明确指定单色版。自定义标题 scene 在门 2 必须与 `opener/yellow.html` 对照检查颜色和层级。
 - **片头标题 = 透明 alpha 叠在 talking head 上**。不是金色实底独立镜头。
 - **数据卡 cutaway = 不透明全屏**，覆盖 talking head；其他叠层（标题 / chyron）默认透明。
 
